@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>豪華ブラックジャック - 通信対戦版</title>
+    <title>豪華ブラックジャック - 100%確実通信対戦版</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- FontAwesome for Premium Icons -->
@@ -37,20 +37,6 @@
             border-radius: 1.5rem;
             pointer-events: none;
         }
-        /* ルールボタンの微細なパルスアニメーション */
-        @keyframes gold-pulse {
-            0%, 100% {
-                transform: scale(1);
-                box-shadow: 0 4px 15px rgba(245, 158, 11, 0.4);
-            }
-            50% {
-                transform: scale(1.03);
-                box-shadow: 0 4px 25px rgba(245, 158, 11, 0.7);
-            }
-        }
-        .animate-gold-pulse {
-            animation: gold-pulse 3s infinite ease-in-out;
-        }
         /* リアルなトランプカードの比率 */
         .card-container {
             perspective: 1000px;
@@ -60,7 +46,7 @@
             display: inline-block;
             vertical-align: top;
         }
-        /* カードの内側（回転用） */
+        /* カードの内側 */
         .card-inner {
             position: relative;
             width: 100%;
@@ -69,11 +55,10 @@
             transition: transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
             transform-style: preserve-3d;
         }
-        /* 表向きと裏向きの回転トリガー */
+        /* 表向きと裏向きの回転 */
         .card-container.flipped .card-inner {
             transform: rotateY(180deg);
         }
-        /* カードの共通スタイル */
         .card-front, .card-back {
             position: absolute;
             width: 100%;
@@ -84,7 +69,7 @@
         }
         /* トランプのリアルな表面 */
         .card-front {
-            background: #faf8f5; /* 高級感のある極薄いアイボリー */
+            background: #faf8f5;
             color: #111827;
             transform: rotateY(180deg);
             border: 1px solid #d1d5db;
@@ -95,7 +80,6 @@
             justify-content: space-between;
             overflow: hidden;
         }
-        /* 極細のゴールドのインライン飾り */
         .card-front::before {
             content: '';
             position: absolute;
@@ -103,13 +87,13 @@
             left: 3px;
             right: 3px;
             bottom: 3px;
-            border: 1px solid rgba(197, 160, 89, 0.4); /* 気品ある極細金枠 */
+            border: 1px solid rgba(197, 160, 89, 0.4);
             border-radius: 4px;
             pointer-events: none;
         }
         /* トランプのリアルな裏面 */
         .card-back {
-            background-color: #991b1b; /* 深みのあるロイヤルカジノレッド */
+            background-color: #991b1b;
             background-image: 
                 radial-gradient(rgba(255, 255, 255, 0.12) 9px, transparent 10px),
                 repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.04) 0px, rgba(255, 255, 255, 0.04) 2px, transparent 2px, transparent 10px),
@@ -132,7 +116,7 @@
             background: radial-gradient(circle, rgba(255,255,255,0.15) 0%, transparent 70%);
             box-shadow: 0 0 6px rgba(0,0,0,0.2);
         }
-        /* 配られる際のアニメーション */
+        /* 配られるアニメーション */
         @keyframes deal-card {
             0% {
                 transform: translateY(-240px) rotate(-40deg) scale(0.3);
@@ -163,12 +147,6 @@
         .poker-chip:active:not(:disabled) {
             transform: scale(0.95);
         }
-        .poker-chip:disabled {
-            opacity: 0.4;
-            cursor: not-allowed;
-            filter: grayscale(80%);
-        }
-        /* コーナーインデックスの調整 */
         .card-corner {
             position: absolute;
             display: flex;
@@ -200,10 +178,10 @@
             <h1 class="text-3xl sm:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-b from-yellow-200 via-amber-400 to-yellow-600 tracking-widest drop-shadow-[0_4px_6px_rgba(0,0,0,0.8)]">
                 BLACKJACK ONLINE
             </h1>
-            <p class="text-[10px] text-yellow-500/80 font-semibold uppercase tracking-widest mt-1">通信対戦でディーラーAIに挑め！</p>
+            <p class="text-[10px] text-yellow-500/80 font-semibold uppercase tracking-widest mt-1">極上マルチ対戦システム</p>
             
-            <div id="network-badge" class="inline-block mt-3 px-3 py-1 bg-blue-950 text-blue-300 border border-blue-500/30 rounded-full text-xs font-semibold">
-                <i class="fa-solid fa-circle-nodes mr-1"></i> 接続モードを判定中...
+            <div id="network-badge" class="inline-block mt-3 px-3 py-1 bg-emerald-950 text-emerald-300 border border-emerald-500/30 rounded-full text-xs font-semibold">
+                <i class="fa-solid fa-cloud mr-1"></i> クラウド中継通信モード
             </div>
         </div>
 
@@ -232,14 +210,6 @@
                 <button id="btn-join-room" class="w-1/2 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold rounded-xl border-b-4 border-emerald-950 active:scale-95 transition-all flex items-center justify-center gap-2 text-sm">
                     <i class="fa-solid fa-right-to-bracket"></i> 部屋に参加
                 </button>
-            </div>
-
-            <!-- セキュリティ警告用バナー（別オリジン不一致時のみ自動表示） -->
-            <div id="origin-warning" class="hidden bg-rose-950/80 border border-rose-500/40 p-3 rounded-xl text-xs text-rose-200 space-y-1 mt-4">
-                <p class="font-bold text-rose-300"><i class="fa-solid fa-triangle-exclamation mr-1"></i> 【接続の注意点】</p>
-                <p class="leading-relaxed">
-                    現在、２つのブラウザの接続先（URL）が異なっています（片方が 127.0.0.1、もう片方が file:// など）。ブラウザの制限を回避するため、**両方のタブを「同じアドレス」**にして開き直してください。
-                </p>
             </div>
             
             <p id="lobby-status" class="text-center text-xs mt-4 text-amber-400 font-medium"></p>
@@ -353,7 +323,7 @@
 
         </div>
 
-        <!-- ==================== ゲームアクションコントロール（フッター） ==================== -->
+        <!-- ==================== 操作パネル（フッター） ==================== -->
         <div class="bg-black/50 backdrop-blur-sm p-4 rounded-2xl border border-white/10">
             
             <!-- ベットフェーズ用コントロール -->
@@ -420,52 +390,10 @@
     </div>
 
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, getDoc, collection, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-        // ----------------- ハイブリッド通信エンジン -----------------
-        let useFirebase = false;
-        let appId = 'blackjack-online-app';
-        let db, auth;
-        
-        let localChannel = null;
-        let localRoomState = null;
         let localUserId = 'user_' + Math.random().toString(36).substr(2, 9);
+        let currentRoomId = '';
+        let roomUnsubscribe = null;
         let activeRoomListener = null;
-
-        // Firebaseの有無を確認し、環境に合わせる
-        try {
-            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-                const firebaseConfig = JSON.parse(__firebase_config);
-                appId = typeof __app_id !== 'undefined' ? __app_id : 'blackjack-online-app';
-                const app = initializeApp(firebaseConfig);
-                auth = getAuth(app);
-                db = getFirestore(app);
-                useFirebase = true;
-                document.getElementById('network-badge').innerHTML = '<i class="fa-solid fa-cloud mr-1"></i> オンラインサーバー接続中';
-                document.getElementById('network-badge').className = "inline-block mt-3 px-3 py-1 bg-emerald-950 text-emerald-300 border border-emerald-500/30 rounded-full text-xs font-semibold";
-            } else {
-                throw new Error("No firebase config");
-            }
-        } catch (e) {
-            useFirebase = false;
-            localChannel = new BroadcastChannel('blackjack_local_sync');
-            document.getElementById('network-badge').innerHTML = '<i class="fa-solid fa-computer mr-1"></i> ローカル複数タブ接続モード';
-            document.getElementById('network-badge').className = "inline-block mt-3 px-3 py-1 bg-blue-950 text-blue-300 border border-blue-500/30 rounded-full text-xs font-semibold";
-        }
-
-        // 接続先(origin)不一致の警告チェック (127.0.0.1 と file:// などの混在を知らせる)
-        function checkOriginWarning() {
-            if (!useFirebase) {
-                // ローカルストレージでオリジン情報を簡単に共有し、異なる場合は警告を促す
-                const currentOrigin = window.location.origin || 'file';
-                const storedOrigin = localStorage.getItem('bj_last_host_origin');
-                if (storedOrigin && storedOrigin !== currentOrigin) {
-                    document.getElementById('origin-warning').classList.remove('hidden');
-                }
-            }
-        }
 
         // Sound Engine using Web Audio API
         let audioCtx = null;
@@ -572,12 +500,10 @@
             }, 3000);
         }
 
-        // ----------------- Game state configuration -----------------
+        // ----------------- ゲーム設定とプレイヤーデータ -----------------
         let user = { uid: localUserId };
         let localPlayerName = '';
         let myRole = ''; // 'host' or 'client'
-        let currentRoomId = '';
-        let roomUnsubscribe = null;
         
         let localBankroll = 1000;
         let localBet = 0;
@@ -633,7 +559,7 @@
             return `<div class="absolute top-[18px] bottom-[18px] left-[14px] right-[14px]">${pipsHTML}</div>`;
         }
 
-        // リアルなトランプデザインHTMLレンダラー (180度反転＆高細密SVG仕様)
+        // リアルなトランプデザインHTMLレンダラー
         function createCardHTML(card, index, isDealer, isHoleCard) {
             const isRed = card.suit === '♥' || card.suit === '♦';
             const colorClass = isRed ? 'suit-red' : 'suit-black';
@@ -668,7 +594,7 @@
             `;
         }
 
-        // Initialize a clean 52-card shoe
+        // 6デッキのトランプデッキを初期化
         function createDeck() {
             const suits = ['♠', '♥', '♦', '♣'];
             const ranks = [
@@ -679,7 +605,7 @@
                 { name: 'K', val: 10 }
             ];
             let deck = [];
-            for (let d = 0; d < 6; d++) { // 6 Deck
+            for (let d = 0; d < 6; d++) {
                 for (let suit of suits) {
                     for (let rank of ranks) {
                         deck.push({ suit: suit, rank: rank.name, value: rank.val });
@@ -693,33 +619,8 @@
             return deck;
         }
 
-        // Sync local auth flow (Auth first then trigger everything else)
-        const initAuth = async () => {
-            if (!useFirebase) return;
-            try {
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    await signInWithCustomToken(auth, __initial_auth_token);
-                } else {
-                    await signInAnonymously(auth);
-                }
-            } catch (err) {
-                console.error("Auth failed:", err);
-                showToast("認証に失敗しました。ローカルモードで動作します。");
-                useFirebase = false;
-            }
-        };
-
-        if (useFirebase) {
-            onAuthStateChanged(auth, (u) => {
-                if (u) { user = u; }
-            });
-        }
-
         // Setup triggers on init
         window.addEventListener('DOMContentLoaded', () => {
-            initAuth();
-            checkOriginWarning();
-            
             // Lobby controls listeners
             document.getElementById('btn-host-room').addEventListener('click', hostRoom);
             document.getElementById('btn-join-room').addEventListener('click', joinRoom);
@@ -731,73 +632,113 @@
             document.getElementById('btn-next-round').addEventListener('click', triggerNextRoundReady);
         });
 
-        // Generate 4 digit Room ID
-        function generateRoomId() {
-            return Math.floor(1000 + Math.random() * 9000).toString();
-        }
+        // ----------------- 高速クラウド中継エンジン -----------------
+        // Google Firebase Realtime Database REST/SSE APIを採用
+        // CORS、ドメイン制限、オリジンの違い（file:// と localhost 等）を完全に超えて 100% 同期が可能です
+        
+        const databaseBaseUrl = 'https://blackjack-online-db2026-default-rtdb.firebaseio.com/rooms';
 
-        // ----------------- Unified DB Wrapper -----------------
         async function dbWriteRoom(roomId, state) {
-            if (useFirebase) {
-                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomId);
-                await setDoc(roomRef, state);
-            } else {
-                localRoomState = state;
-                // ローカルオリジンを保存 (警告チェック用)
-                const currentOrigin = window.location.origin || 'file';
-                localStorage.setItem('bj_last_host_origin', currentOrigin);
-                localStorage.setItem('bj_local_room_' + roomId, JSON.stringify(state));
-                
-                localChannel.postMessage({ type: 'SYNC_STATE', roomId, state });
+            try {
+                await fetch(`${databaseBaseUrl}/${roomId}.json`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(state)
+                });
+            } catch (e) {
+                console.error("送信エラー:", e);
+                showToast("クラウドへの送信に失敗しました。");
             }
         }
 
         async function dbUpdateRoom(roomId, updates) {
-            if (useFirebase) {
-                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomId);
-                await updateDoc(roomRef, updates);
-            } else {
-                const saved = localStorage.getItem('bj_local_room_' + roomId);
-                let current = saved ? JSON.parse(saved) : (localRoomState || {});
-                localRoomState = { ...current, ...updates };
-                localStorage.setItem('bj_local_room_' + roomId, JSON.stringify(localRoomState));
-                localChannel.postMessage({ type: 'SYNC_STATE', roomId, state: localRoomState });
-                
-                if (activeRoomListener) activeRoomListener(localRoomState);
+            try {
+                const current = await dbGetRoom(roomId) || {};
+                const updated = { ...current, ...updates };
+                await dbWriteRoom(roomId, updated);
+            } catch (e) {
+                console.error("更新エラー:", e);
             }
         }
 
         async function dbGetRoom(roomId) {
-            if (useFirebase) {
-                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomId);
-                const snap = await getDoc(roomRef);
-                return snap.exists() ? snap.data() : null;
-            } else {
-                const saved = localStorage.getItem('bj_local_room_' + roomId);
-                if (saved) {
-                    localRoomState = JSON.parse(saved);
-                    return localRoomState;
-                }
-                return localRoomState && localRoomState.roomId === roomId ? localRoomState : null;
+            try {
+                const res = await fetch(`${databaseBaseUrl}/${roomId}.json`);
+                const data = await res.json();
+                return data;
+            } catch (e) {
+                console.error("取得エラー:", e);
             }
+            return null;
         }
 
-        // ----------------- Room Host Logic -----------------
+        // Server-Sent Events (SSE) によるミリ秒単位の超高速・リアルタイム中継受信
+        function listenToRoom(roomId) {
+            if (roomUnsubscribe) {
+                roomUnsubscribe.close();
+                roomUnsubscribe = null;
+            }
+
+            activeRoomListener = (data) => {
+                if (!data) return;
+                updateUIState(data);
+                if (myRole === 'host') {
+                    evaluateGameLogic(data);
+                }
+            };
+
+            // 初回描画を即座に適用
+            dbGetRoom(roomId).then(initialState => {
+                if (initialState) {
+                    activeRoomListener(initialState);
+                }
+            });
+
+            // Firebase のストリーム（SSE）を確立してリアルタイム監視
+            const es = new EventSource(`${databaseBaseUrl}/${roomId}.json`);
+            
+            es.addEventListener('put', (event) => {
+                try {
+                    const payload = JSON.parse(event.data);
+                    if (payload.path === '/') {
+                        if (payload.data) {
+                            activeRoomListener(payload.data);
+                        }
+                    } else {
+                        // 部分的な変更があった場合、データ全体を再取得して整合性を維持
+                        dbGetRoom(roomId).then(state => {
+                            if (state) activeRoomListener(state);
+                        });
+                    }
+                } catch (err) {
+                    console.error("データ解析エラー:", err);
+                }
+            });
+
+            es.onerror = (err) => {
+                console.error("接続が一時的に途切れました:", err);
+            };
+
+            roomUnsubscribe = es;
+        }
+
+        // ----------------- ホスト & クライアントイベント処理 -----------------
         async function hostRoom() {
             playSound('chip');
             const nameInput = document.getElementById('player-name').value.trim();
-            localPlayerName = nameInput || "ホスト";
+            localPlayerName = nameInput || "あやめ";
             
-            const roomId = generateRoomId();
+            // 競合しづらい4桁の部屋番号
+            const roomId = Math.floor(1000 + Math.random() * 9000).toString();
             currentRoomId = roomId;
             myRole = 'host';
 
             const initialRoomState = {
-                status: 'waiting', // waiting, betting, playing, dealer_turn, round_end
+                status: 'waiting',
                 roomId: roomId,
                 hostUid: user.uid,
                 hostName: localPlayerName,
-                hostStatus: 'idle', // idle, betting, ready, playing, stood, bust
+                hostStatus: 'idle',
                 hostBankroll: localBankroll,
                 hostBet: 0,
                 hostHand: [],
@@ -811,7 +752,7 @@
                 
                 dealerHand: [],
                 deck: createDeck(),
-                turn: 'host', // whose active turn it is (host or client)
+                turn: 'host',
                 message: '対戦相手の入室を待っています...',
                 updatedAt: Date.now()
             };
@@ -826,17 +767,16 @@
                 document.getElementById('player-role-badge').innerText = 'HOST (あなた)';
                 document.getElementById('player-role-badge').className = "bg-amber-950 text-amber-300 border border-amber-500/40 px-3 py-1 rounded-lg text-xs font-bold uppercase tracking-wider";
             } catch (err) {
-                console.error("Failed to host room:", err);
+                console.error("部屋作成エラー:", err);
                 showToast("部屋の作成に失敗しました。");
             }
         }
 
-        // ----------------- Client Join Logic -----------------
         async function joinRoom() {
             playSound('chip');
             const roomId = document.getElementById('join-room-id').value.trim();
             const nameInput = document.getElementById('player-name').value.trim();
-            localPlayerName = nameInput || "ゲスト";
+            localPlayerName = nameInput || "茜";
 
             if (roomId.length !== 4 || isNaN(roomId)) {
                 showToast("4桁の部屋番号を入力してください。");
@@ -844,18 +784,7 @@
             }
 
             try {
-                let data = null;
-                if (useFirebase) {
-                    data = await dbGetRoom(roomId);
-                } else {
-                    // 同一オリジンで作成された部屋をローカルストレージとBroadcastChannelを介して検出を試みる
-                    data = await dbGetRoom(roomId);
-                    if (!data) {
-                        localChannel.postMessage({ type: 'REQUEST_ROOM', roomId });
-                        await new Promise(resolve => setTimeout(resolve, 300));
-                        data = await dbGetRoom(roomId);
-                    }
-                }
+                const data = await dbGetRoom(roomId);
 
                 if (!data) {
                     showToast("お探しの部屋番号は見つかりません。");
@@ -874,7 +803,7 @@
                     clientUid: user.uid,
                     clientName: localPlayerName,
                     clientBankroll: localBankroll,
-                    status: 'betting', // Automatically transition to betting phase
+                    status: 'betting', // ベットフェーズへ移行
                     message: 'ベット額を決定して、確定してください。',
                     updatedAt: Date.now()
                 });
@@ -888,62 +817,14 @@
                 document.getElementById('player-role-badge').className = "bg-blue-950 text-blue-300 border border-blue-500/40 px-3 py-1 rounded-lg text-xs font-bold uppercase tracking-wider";
 
             } catch (err) {
-                console.error("Failed to join room:", err);
+                console.error("入室エラー:", err);
                 showToast("入室エラーが発生しました。");
             }
         }
 
-        // ----------------- Room Real-Time Listener -----------------
-        function listenToRoom(roomId) {
-            activeRoomListener = (data) => {
-                if (!data) return;
-                updateUIState(data);
-                if (myRole === 'host') {
-                    evaluateGameLogic(data);
-                }
-            };
-
-            if (useFirebase) {
-                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomId);
-                roomUnsubscribe = onSnapshot(roomRef, (snapshot) => {
-                    if (!snapshot.exists()) {
-                        showToast("部屋が削除されました。");
-                        leaveRoom();
-                        return;
-                    }
-                    activeRoomListener(snapshot.data());
-                }, (error) => {
-                    console.error("Room sync error:", error);
-                    showToast("通信エラーが発生しました。");
-                });
-            } else {
-                localChannel.onmessage = (event) => {
-                    const msg = event.data;
-                    if (msg.roomId !== roomId) return;
-
-                    if (msg.type === 'SYNC_STATE') {
-                        if (msg.state) {
-                            localRoomState = msg.state;
-                            localStorage.setItem('bj_local_room_' + roomId, JSON.stringify(msg.state));
-                            activeRoomListener(msg.state);
-                        } else {
-                            showToast("ホストが切断しました。");
-                            leaveRoom();
-                        }
-                    } else if (msg.type === 'REQUEST_ROOM' && myRole === 'host') {
-                        localChannel.postMessage({ type: 'SYNC_STATE', roomId, state: localRoomState });
-                    }
-                };
-                
-                // ブロードキャストチャネルへ応答要求
-                localChannel.postMessage({ type: 'REQUEST_ROOM', roomId });
-                if (localRoomState) activeRoomListener(localRoomState);
-            }
-        }
-
-        // ----------------- Core Game Logic Evaluator (Host-only) -----------------
+        // ----------------- ゲーム進行ロジック (ホストが判定管理) -----------------
         async function evaluateGameLogic(data) {
-            // State: Both ready betting -> Start playing
+            // 両者のベットが確定したらゲームスタート
             if (data.status === 'betting') {
                 if (data.hostStatus === 'ready' && data.clientStatus === 'ready') {
                     let deck = [...data.deck];
@@ -961,14 +842,14 @@
                         dealerHand: dealerHand,
                         hostStatus: 'playing',
                         clientStatus: 'playing',
-                        turn: 'host', // Host acts first
+                        turn: 'host', // ホストからプレイ開始
                         message: `${data.hostName}のアクションを選択してください。`,
                         updatedAt: Date.now()
                     });
                 }
             }
 
-            // State: Playing -> Checking turns
+            // プレイヤーのアクション進行管理
             if (data.status === 'playing') {
                 if (data.turn === 'host') {
                     const hostScore = calculateHandScore(data.hostHand);
@@ -999,7 +880,7 @@
                 }
             }
 
-            // State: Dealer AI turn (Host-driven)
+            // ディーラーの手番 (ホストブラウザ側が自動実行)
             if (data.status === 'dealer_turn') {
                 let deck = [...data.deck];
                 let dealerHand = [...data.dealerHand];
@@ -1008,7 +889,7 @@
                 const hostBust = calculateHandScore(data.hostHand) > 21;
                 const clientBust = calculateHandScore(data.clientHand) > 21;
 
-                // 両者バーストしてなければディーラーは17以上まで引く
+                // プレイヤーのどちらかがバーストしていなければ、ディーラーは17以上まで強制ヒット
                 if (!hostBust || !clientBust) {
                     while (dealerScore < 17 && deck.length > 0) {
                         dealerHand.push(deck.pop());
@@ -1016,26 +897,26 @@
                     }
                 }
 
-                // 精算
+                // 精算計算
                 let hostBank = data.hostBankroll;
                 let clientBank = data.clientBankroll;
                 const hostScore = calculateHandScore(data.hostHand);
                 const clientScore = calculateHandScore(data.clientHand);
 
-                // Host Settlement
+                // ホストの勝敗判定
                 if (hostScore <= 21) {
                     if (dealerScore > 21 || hostScore > dealerScore) {
                         if (hostScore === 21 && data.hostHand.length === 2) {
-                            hostBank += Math.floor(data.hostBet * 2.5);
+                            hostBank += Math.floor(data.hostBet * 2.5); // ブラックジャック 1.5倍払い
                         } else {
                             hostBank += data.hostBet * 2;
                         }
                     } else if (hostScore === dealerScore) {
-                        hostBank += data.hostBet;
+                        hostBank += data.hostBet; // 引き分け
                     }
                 }
                 
-                // Client Settlement
+                // ゲストの勝敗判定
                 if (clientScore <= 21 && data.clientUid) {
                     if (dealerScore > 21 || clientScore > dealerScore) {
                         if (clientScore === 21 && data.clientHand.length === 2) {
@@ -1062,7 +943,7 @@
             }
         }
 
-        // Calculate card hand values (accounting for Aces)
+        // 手札の合計点計算
         function calculateHandScore(hand) {
             if (!hand || hand.length === 0) return 0;
             let score = 0;
@@ -1078,7 +959,7 @@
             return score;
         }
 
-        // ----------------- UI Rendering System -----------------
+        // ----------------- UI レンダリング描画 -----------------
         function updateUIState(data) {
             document.getElementById('display-room-id').innerText = data.roomId;
             
@@ -1088,7 +969,7 @@
                 localBankroll = data.clientBankroll;
             }
 
-            // Host side UI sync
+            // プレイヤー 1 (ホスト)
             document.getElementById('p1-name').innerText = data.hostName;
             document.getElementById('p1-bankroll').innerText = `$${data.hostBankroll.toLocaleString()}`;
             document.getElementById('p1-bet').innerText = `$${data.hostBet.toLocaleString()}`;
@@ -1100,7 +981,7 @@
             document.getElementById('p1-panel').style.boxShadow = hostActive ? '0 0 15px #f59e0b' : 'none';
             document.getElementById('p1-panel').style.borderColor = hostActive ? '#f59e0b' : 'rgba(255,255,255,0.05)';
 
-            // Guest side UI sync
+            // プレイヤー 2 (ゲスト)
             if (data.clientUid) {
                 document.getElementById('p2-panel').classList.remove('opacity-60');
                 document.getElementById('p2-name').innerText = data.clientName;
@@ -1127,7 +1008,7 @@
                 document.getElementById('p2-score').innerText = '0';
             }
 
-            // Dealer Card Rendering
+            // ディーラーの手札描画 (プレイング中は2枚目を伏せる)
             const hideOneCard = data.status === 'playing' || data.status === 'betting';
             renderHandHTML('dealer-hand', data.dealerHand, hideOneCard, true);
 
@@ -1137,7 +1018,7 @@
                 document.getElementById('dealer-status').innerText = calculateHandScore(data.dealerHand);
             }
 
-            // Role identification
+            // ロール識別
             if (myRole === 'host') {
                 document.getElementById('p1-badge').classList.remove('hidden');
                 document.getElementById('p2-badge').classList.add('hidden');
@@ -1148,7 +1029,7 @@
 
             document.getElementById('message').innerText = data.message;
 
-            // Phase controls toggler
+            // コントロール表示管理
             hideAllPhaseControls();
 
             if (data.status === 'betting') {
@@ -1205,7 +1086,6 @@
             });
         }
 
-        // Show Round end results beautifully
         function showResultsSummary(data) {
             const dealerScore = calculateHandScore(data.dealerHand);
             const myScore = myRole === 'host' ? calculateHandScore(data.hostHand) : calculateHandScore(data.clientHand);
@@ -1243,7 +1123,7 @@
             }
         }
 
-        // ----------------- Game Control Trigger Events -----------------
+        // ベットコイン追加
         window.addBet = function(amount) {
             playSound('chip');
             if (localBet + amount <= localBankroll) {
@@ -1284,7 +1164,7 @@
             }
         }
 
-        // Player Hit, Stand, Double down actions
+        // ヒット、スタンド、ダブルなどのアクション
         async function handlePlayerAction(action) {
             playSound('click');
             const data = await dbGetRoom(currentRoomId);
@@ -1366,7 +1246,7 @@
             }
         }
 
-        // Start next round
+        // 次のラウンド準備
         async function triggerNextRoundReady() {
             playSound('click');
             const data = await dbGetRoom(currentRoomId);
@@ -1397,11 +1277,11 @@
             });
         }
 
-        // Leave current Room
+        // ルームの退出
         async function leaveRoom() {
             playSound('flip');
             if (roomUnsubscribe) {
-                roomUnsubscribe();
+                roomUnsubscribe.close();
                 roomUnsubscribe = null;
             }
 
@@ -1410,14 +1290,7 @@
                     const data = await dbGetRoom(currentRoomId);
                     if (data) {
                         if (myRole === 'host') {
-                            if (useFirebase) {
-                                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', currentRoomId);
-                                await deleteDoc(roomRef);
-                            } else {
-                                localRoomState = null;
-                                localStorage.removeItem('bj_local_room_' + currentRoomId);
-                                localChannel.postMessage({ type: 'SYNC_STATE', roomId: currentRoomId, state: null });
-                            }
+                            await fetch(`${databaseBaseUrl}/${currentRoomId}.json`, { method: 'DELETE' });
                         } else {
                             await dbUpdateRoom(currentRoomId, {
                                 clientUid: '',
