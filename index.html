@@ -1,0 +1,1445 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>豪華ブラックジャック - 通信対戦版</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for Premium Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Canvas Confetti for Victory Celebration -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        body {
+            background-color: #022c22;
+            font-family: 'Georgia', 'Times New Roman', 'New York', serif;
+            overflow-x: hidden;
+        }
+        /* 豪華なカジノテーブル */
+        .casino-table {
+            background: radial-gradient(circle at center, #065f46 0%, #022c22 100%);
+            border: 14px solid #5c2c16; /* 高級感あるマホガニー調ウッドフレーム */
+            box-shadow: 
+                0 25px 50px -12px rgba(0, 0, 0, 0.8),
+                inset 0 0 100px rgba(0, 0, 0, 0.9);
+            position: relative;
+        }
+        /* テーブルのゴールドライン装飾 */
+        .casino-table::after {
+            content: '';
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            right: 15px;
+            bottom: 15px;
+            border: 2px dashed rgba(245, 158, 11, 0.25);
+            border-radius: 1.5rem;
+            pointer-events: none;
+        }
+        /* ルールボタンの微細なパルスアニメーション */
+        @keyframes gold-pulse {
+            0%, 100% {
+                transform: scale(1);
+                box-shadow: 0 4px 15px rgba(245, 158, 11, 0.4);
+            }
+            50% {
+                transform: scale(1.03);
+                box-shadow: 0 4px 25px rgba(245, 158, 11, 0.7);
+            }
+        }
+        .animate-gold-pulse {
+            animation: gold-pulse 3s infinite ease-in-out;
+        }
+        /* リアルなトランプカードの比率 */
+        .card-container {
+            perspective: 1000px;
+            width: 88px;
+            height: 126px;
+            margin: 6px;
+            display: inline-block;
+            vertical-align: top;
+        }
+        /* カードの内側（回転用） */
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform-style: preserve-3d;
+        }
+        /* 表向きと裏向きの回転トリガー */
+        .card-container.flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+        /* カードの共通スタイル */
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 6px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.6);
+        }
+        /* トランプのリアルな表面 */
+        .card-front {
+            background: #faf8f5; /* 高級感のある極薄いアイボリー */
+            color: #111827;
+            transform: rotateY(180deg);
+            border: 1px solid #d1d5db;
+            padding: 4px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow: hidden;
+        }
+        /* 極細のゴールドのインライン飾り */
+        .card-front::before {
+            content: '';
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            right: 3px;
+            bottom: 3px;
+            border: 1px solid rgba(197, 160, 89, 0.4); /* 気品ある極細金枠 */
+            border-radius: 4px;
+            pointer-events: none;
+        }
+        /* トランプのリアルな裏面 */
+        .card-back {
+            background-color: #991b1b; /* 深みのあるロイヤルカジノレッド */
+            background-image: 
+                radial-gradient(rgba(255, 255, 255, 0.12) 9px, transparent 10px),
+                repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.04) 0px, rgba(255, 255, 255, 0.04) 2px, transparent 2px, transparent 10px),
+                repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.04) 0px, rgba(255, 255, 255, 0.04) 2px, transparent 2px, transparent 10px);
+            background-size: 100% 100%, 12px 12px, 12px 12px;
+            border: 4px solid #ffffff;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .card-back::after {
+            content: '';
+            border: 2px solid rgba(255, 255, 255, 0.25);
+            border-radius: 50%;
+            width: 32px;
+            height: 32px;
+            display: block;
+            background: radial-gradient(circle, rgba(255,255,255,0.15) 0%, transparent 70%);
+            box-shadow: 0 0 6px rgba(0,0,0,0.2);
+        }
+        /* 配られる際のアニメーション */
+        @keyframes deal-card {
+            0% {
+                transform: translateY(-240px) rotate(-40deg) scale(0.3);
+                opacity: 0;
+            }
+            100% {
+                transform: translateY(0) rotate(0) scale(1);
+                opacity: 1;
+            }
+        }
+        .deal-animate {
+            animation: deal-card 0.48s cubic-bezier(0.175, 0.885, 0.32, 1.15) forwards;
+        }
+        /* チップのリアルな立体感 */
+        .poker-chip {
+            box-shadow: 
+                0 6px 12px rgba(0,0,0,0.5),
+                inset 0 4px 4px rgba(255,255,255,0.45),
+                inset 0 -4px 4px rgba(0,0,0,0.45);
+            border: 4px dashed white;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .poker-chip:hover:not(:disabled) {
+            transform: scale(1.1) translateY(-4px);
+            filter: brightness(1.1);
+        }
+        .poker-chip:active:not(:disabled) {
+            transform: scale(0.95);
+        }
+        .poker-chip:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            filter: grayscale(80%);
+        }
+        /* コーナーインデックスの調整 */
+        .card-corner {
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            line-height: 0.85;
+            font-size: 14px;
+            font-weight: 900;
+            z-index: 10;
+        }
+        .card-corner.top-left {
+            top: 6px;
+            left: 7px;
+        }
+        .card-corner.bottom-right {
+            bottom: 6px;
+            right: 7px;
+            transform: rotate(180deg);
+        }
+        .suit-red { color: #b91c1c; }
+        .suit-black { color: #111827; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-2 sm:p-4 text-white">
+
+    <!-- ==================== ロビー / ログイン画面 ==================== -->
+    <div id="lobby-screen" class="max-w-md w-full casino-table rounded-[2.5rem] p-6 sm:p-8 text-white relative shadow-2xl">
+        <div class="text-center mb-6">
+            <h1 class="text-3xl sm:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-b from-yellow-200 via-amber-400 to-yellow-600 tracking-widest drop-shadow-[0_4px_6px_rgba(0,0,0,0.8)]">
+                BLACKJACK ONLINE
+            </h1>
+            <p class="text-[10px] text-yellow-500/80 font-semibold uppercase tracking-widest mt-1">通信対戦でディーラーAIに挑め！</p>
+            
+            <div id="network-badge" class="inline-block mt-3 px-3 py-1 bg-blue-950 text-blue-300 border border-blue-500/30 rounded-full text-xs font-semibold">
+                <i class="fa-solid fa-circle-nodes mr-1"></i> 接続モードを判定中...
+            </div>
+        </div>
+
+        <div class="space-y-4">
+            <!-- プレイヤー名入力 -->
+            <div class="bg-black/40 border border-yellow-600/30 rounded-xl p-3 shadow-inner">
+                <label class="block text-amber-400 text-xs font-bold mb-1"><i class="fa-solid fa-user mr-1"></i> プレイヤー名</label>
+                <input type="text" id="player-name" placeholder="名無しの勝負師" maxlength="10"
+                       class="w-full px-3 py-2 bg-neutral-900 border border-amber-600/30 rounded-lg focus:outline-none focus:border-yellow-500 text-white text-sm placeholder-neutral-600">
+            </div>
+
+            <!-- ホストボタン -->
+            <button id="btn-host-room" class="w-full py-3.5 bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 hover:from-amber-400 hover:via-yellow-300 hover:to-amber-400 text-neutral-950 font-black rounded-xl text-sm tracking-widest transition-all duration-300 shadow-[0_6px_20px_rgba(245,158,11,0.3)] border-b-4 border-amber-800 active:scale-95 flex items-center justify-center gap-2">
+                <i class="fa-solid fa-crown text-base"></i> ホストとして部屋を作る
+            </button>
+
+            <div class="relative my-4 text-center">
+                <hr class="border-neutral-800">
+                <span class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 px-3 bg-[#022c22] text-[10px] text-gray-400 font-semibold uppercase tracking-wider">または</span>
+            </div>
+
+            <!-- 部屋に参加 -->
+            <div class="flex gap-2">
+                <input type="text" id="join-room-id" placeholder="4桁の番号" maxlength="4" pattern="[0-9]*" inputmode="numeric"
+                       class="w-1/2 px-4 py-3 bg-neutral-900 border border-amber-600/30 rounded-xl focus:outline-none focus:border-yellow-500 text-center font-mono text-xl tracking-widest placeholder-neutral-700">
+                <button id="btn-join-room" class="w-1/2 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold rounded-xl border-b-4 border-emerald-950 active:scale-95 transition-all flex items-center justify-center gap-2 text-sm">
+                    <i class="fa-solid fa-right-to-bracket"></i> 部屋に参加
+                </button>
+            </div>
+
+            <!-- セキュリティ警告用バナー（別オリジン不一致時のみ自動表示） -->
+            <div id="origin-warning" class="hidden bg-rose-950/80 border border-rose-500/40 p-3 rounded-xl text-xs text-rose-200 space-y-1 mt-4">
+                <p class="font-bold text-rose-300"><i class="fa-solid fa-triangle-exclamation mr-1"></i> 【接続の注意点】</p>
+                <p class="leading-relaxed">
+                    現在、２つのブラウザの接続先（URL）が異なっています（片方が 127.0.0.1、もう片方が file:// など）。ブラウザの制限を回避するため、**両方のタブを「同じアドレス」**にして開き直してください。
+                </p>
+            </div>
+            
+            <p id="lobby-status" class="text-center text-xs mt-4 text-amber-400 font-medium"></p>
+        </div>
+    </div>
+
+
+    <!-- ==================== ゲームテーブル画面 ==================== -->
+    <div id="game-screen" class="hidden max-w-5xl w-full casino-table rounded-[2.5rem] p-4 sm:p-6 text-white relative">
+        
+        <!-- ルームヘッダー -->
+        <div class="flex flex-wrap justify-between items-center gap-3 bg-black/50 backdrop-blur-sm p-3 rounded-xl border border-yellow-600/20 mb-6 relative z-10 text-xs sm:text-sm">
+            <div class="flex items-center gap-2">
+                <span class="bg-amber-950 text-amber-300 border border-amber-500/40 px-3 py-1 rounded-lg font-bold">
+                    <i class="fa-solid fa-hashtag text-xs mr-0.5"></i> 部屋番号: <span id="display-room-id" class="font-mono text-base tracking-widest">----</span>
+                </span>
+                <span id="player-role-badge" class="bg-emerald-950 text-emerald-300 border border-emerald-500/40 px-3 py-1 rounded-lg font-bold">
+                    判定中...
+                </span>
+            </div>
+            
+            <div id="connection-status-msg" class="text-slate-300 font-medium flex items-center gap-2">
+                <span class="relative flex h-2 w-2">
+                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                  <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                </span>
+                <span>対戦相手の入室を待っています...</span>
+            </div>
+
+            <button id="btn-leave-room" class="text-slate-400 hover:text-rose-400 font-bold flex items-center gap-1 transition-colors">
+                <i class="fa-solid fa-right-from-bracket"></i> 退出
+            </button>
+        </div>
+
+        <!-- ディーラー（AI）エリア -->
+        <div class="bg-black/20 rounded-2xl p-3 sm:p-4 border border-white/5 relative mb-6">
+            <div class="flex justify-between items-center mb-2">
+                <span class="text-xs sm:text-sm font-semibold text-gray-300 tracking-wider flex items-center gap-1">
+                    <i class="fa-solid fa-robot text-rose-400"></i> DEALER AI
+                </span>
+                <span class="px-3 py-1 bg-black/60 rounded-full text-xs font-bold text-yellow-400 border border-yellow-600/30">
+                    SCORE: <span id="dealer-status">?</span>
+                </span>
+            </div>
+            <div id="dealer-hand" class="flex flex-wrap items-center justify-center min-h-[140px]"></div>
+        </div>
+
+        <!-- アナウンスメッセージ -->
+        <div class="text-center h-10 flex items-center justify-center mb-4 bg-black/30 rounded-xl max-w-xl mx-auto border border-yellow-600/10">
+            <div id="message" class="text-sm sm:text-base font-bold text-yellow-300 tracking-wider animate-pulse">
+                対戦相手の入室を待っています...
+            </div>
+        </div>
+
+        <!-- プレイヤーエリア（2人分を並べる） -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch mb-6">
+            
+            <!-- プレイヤー 1 (ホスト) -->
+            <div id="p1-panel" class="bg-black/40 rounded-2xl p-4 border border-white/5 flex flex-col justify-between transition-all duration-300">
+                <div>
+                    <div class="flex justify-between items-center mb-3 pb-2 border-b border-white/10">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-crown text-amber-400"></i>
+                            <span id="p1-name" class="font-bold text-slate-100 text-sm">ホスト</span>
+                            <span id="p1-badge" class="hidden bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded text-[10px] font-bold">あなた</span>
+                        </div>
+                        <span id="p1-score" class="bg-black/50 text-emerald-400 border border-emerald-600/30 px-2 py-0.5 rounded text-xs font-bold">
+                            0
+                        </span>
+                    </div>
+                    <div id="p1-cards" class="flex flex-wrap items-center justify-center min-h-[135px]">
+                        <!-- カード -->
+                    </div>
+                </div>
+                
+                <div class="flex justify-between items-center pt-2 border-t border-white/10 text-xs">
+                    <div class="text-slate-400">所持金: <span id="p1-bankroll" class="font-bold text-emerald-400">$1,000</span></div>
+                    <div class="text-slate-400">賭け金: <span id="p1-bet" class="font-bold text-amber-400">$0</span></div>
+                    <span id="p1-status" class="bg-slate-800 text-slate-300 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider">
+                        準備中
+                    </span>
+                </div>
+            </div>
+
+            <!-- プレイヤー 2 (ゲスト) -->
+            <div id="p2-panel" class="bg-black/40 rounded-2xl p-4 border border-white/5 flex flex-col justify-between transition-all duration-300 opacity-60">
+                <div>
+                    <div class="flex justify-between items-center mb-3 pb-2 border-b border-white/10">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-user text-slate-400"></i>
+                            <span id="p2-name" class="font-bold text-slate-400 text-sm">（待機中...）</span>
+                            <span id="p2-badge" class="hidden bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded text-[10px] font-bold">あなた</span>
+                        </div>
+                        <span id="p2-score" class="bg-black/50 text-emerald-400 border border-emerald-600/30 px-2 py-0.5 rounded text-xs font-bold">
+                            0
+                        </span>
+                    </div>
+                    <div id="p2-cards" class="flex flex-wrap items-center justify-center min-h-[135px]">
+                        <!-- カード -->
+                    </div>
+                </div>
+                
+                <div class="flex justify-between items-center pt-2 border-t border-white/10 text-xs">
+                    <div class="text-slate-400">所持金: <span id="p2-bankroll" class="font-bold text-emerald-400">$1,000</span></div>
+                    <div class="text-slate-400">賭け金: <span id="p2-bet" class="font-bold text-amber-400">$0</span></div>
+                    <span id="p2-status" class="bg-slate-800 text-slate-300 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider">
+                        準備中
+                    </span>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ==================== ゲームアクションコントロール（フッター） ==================== -->
+        <div class="bg-black/50 backdrop-blur-sm p-4 rounded-2xl border border-white/10">
+            
+            <!-- ベットフェーズ用コントロール -->
+            <div id="betting-controls" class="hidden flex flex-col items-center gap-3">
+                <p class="text-xs text-yellow-500 font-bold uppercase tracking-widest">チップを賭けてください</p>
+                <div class="flex flex-wrap justify-center gap-3">
+                    <button onclick="addBet(10)" class="poker-chip w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-blue-600 text-white font-extrabold text-sm sm:text-base flex items-center justify-center">10</button>
+                    <button onclick="addBet(50)" class="poker-chip w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-green-600 text-white font-extrabold text-sm sm:text-base flex items-center justify-center">50</button>
+                    <button onclick="addBet(100)" class="poker-chip w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-red-600 text-white font-extrabold text-sm sm:text-base flex items-center justify-center">100</button>
+                    <button onclick="addBet(500)" class="poker-chip w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-purple-700 text-white font-extrabold text-sm sm:text-base flex items-center justify-center">500</button>
+                    <button onclick="clearBet()" class="px-3 py-2 bg-zinc-800 hover:bg-zinc-700 rounded-lg text-xs font-bold transition flex items-center gap-1 border border-white/10">
+                        <i class="fa-solid fa-rotate-left"></i> クリア
+                    </button>
+                </div>
+                <div class="flex flex-wrap justify-center items-center gap-4 mt-2">
+                    <span class="text-sm font-semibold">現在のベット額: <span id="current-bet-display" class="text-xl font-black text-amber-400">$0</span></span>
+                    <button id="btn-confirm-bet" class="px-6 py-2.5 bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-300 hover:to-amber-400 text-neutral-900 font-black rounded-full shadow-lg transition-transform active:scale-95 text-xs sm:text-sm border-b-2 border-amber-700">
+                        ベット確定
+                    </button>
+                </div>
+            </div>
+
+            <!-- プレイフェーズ用コントロール -->
+            <div id="playing-controls" class="hidden flex flex-col items-center gap-3">
+                <p class="text-xs text-slate-400 uppercase tracking-widest font-bold mb-1">アクションを選択してください</p>
+                <div class="flex gap-4 w-full max-w-md">
+                    <button id="btn-hit" class="flex-1 py-3 bg-gradient-to-b from-blue-500 to-blue-700 hover:from-blue-400 hover:to-blue-600 text-white font-bold rounded-full transition-all shadow-md flex items-center justify-center gap-1 border-b-4 border-blue-950 disabled:opacity-40">
+                        <i class="fa-solid fa-hand-fist"></i> ヒット
+                    </button>
+                    <button id="btn-stand" class="flex-1 py-3 bg-gradient-to-b from-red-500 to-red-700 hover:from-red-400 hover:to-red-600 text-white font-bold rounded-full transition-all shadow-md flex items-center justify-center gap-1 border-b-4 border-red-950 disabled:opacity-40">
+                        <i class="fa-solid fa-hand text-sm"></i> スタンド
+                    </button>
+                    <button id="btn-double" class="flex-1 py-3 bg-gradient-to-b from-purple-500 to-purple-700 hover:from-purple-400 hover:to-purple-600 text-white font-bold rounded-full transition-all shadow-md flex items-center justify-center gap-1 border-b-4 border-purple-950 disabled:opacity-40">
+                        <i class="fa-solid fa-angles-up"></i> ダブル
+                    </button>
+                </div>
+            </div>
+
+            <!-- ラウンド終了 / 次のゲーム待ちフェーズ -->
+            <div id="end-controls" class="hidden flex flex-col items-center gap-3">
+                <p id="round-outcome-msg" class="text-center font-bold text-xl text-yellow-300"></p>
+                <button id="btn-next-round" class="px-8 py-3.5 bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-black font-black rounded-full shadow-lg transition-all text-base tracking-wider disabled:opacity-50">
+                    次のラウンドを開始
+                </button>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- 音量ミュート切り替え & フッター -->
+    <div class="mt-4 flex gap-4 text-xs text-emerald-300/80 font-semibold z-10">
+        <button onclick="toggleMute()" class="hover:text-white flex items-center gap-1">
+            <i id="mute-icon" class="fa-solid fa-volume-high"></i> <span id="mute-text">サウンド：ON</span>
+        </button>
+        <span>•</span>
+        <span>所持金がなくなると自動で補給されます</span>
+    </div>
+
+    <!-- ==================== カスタムトースター（通知用ポップアップ） ==================== -->
+    <div id="custom-toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 border border-slate-700 text-slate-100 text-sm font-semibold px-6 py-3.5 rounded-xl shadow-2xl opacity-0 translate-y-10 pointer-events-none transition-all duration-300 z-50 flex items-center gap-2">
+        <i class="fa-solid fa-circle-info text-emerald-400"></i>
+        <span id="toast-text">メッセージ</span>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, collection, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ----------------- ハイブリッド通信エンジン -----------------
+        let useFirebase = false;
+        let appId = 'blackjack-online-app';
+        let db, auth;
+        
+        let localChannel = null;
+        let localRoomState = null;
+        let localUserId = 'user_' + Math.random().toString(36).substr(2, 9);
+        let activeRoomListener = null;
+
+        // Firebaseの有無を確認し、環境に合わせる
+        try {
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                const firebaseConfig = JSON.parse(__firebase_config);
+                appId = typeof __app_id !== 'undefined' ? __app_id : 'blackjack-online-app';
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+                useFirebase = true;
+                document.getElementById('network-badge').innerHTML = '<i class="fa-solid fa-cloud mr-1"></i> オンラインサーバー接続中';
+                document.getElementById('network-badge').className = "inline-block mt-3 px-3 py-1 bg-emerald-950 text-emerald-300 border border-emerald-500/30 rounded-full text-xs font-semibold";
+            } else {
+                throw new Error("No firebase config");
+            }
+        } catch (e) {
+            useFirebase = false;
+            localChannel = new BroadcastChannel('blackjack_local_sync');
+            document.getElementById('network-badge').innerHTML = '<i class="fa-solid fa-computer mr-1"></i> ローカル複数タブ接続モード';
+            document.getElementById('network-badge').className = "inline-block mt-3 px-3 py-1 bg-blue-950 text-blue-300 border border-blue-500/30 rounded-full text-xs font-semibold";
+        }
+
+        // 接続先(origin)不一致の警告チェック (127.0.0.1 と file:// などの混在を知らせる)
+        function checkOriginWarning() {
+            if (!useFirebase) {
+                // ローカルストレージでオリジン情報を簡単に共有し、異なる場合は警告を促す
+                const currentOrigin = window.location.origin || 'file';
+                const storedOrigin = localStorage.getItem('bj_last_host_origin');
+                if (storedOrigin && storedOrigin !== currentOrigin) {
+                    document.getElementById('origin-warning').classList.remove('hidden');
+                }
+            }
+        }
+
+        // Sound Engine using Web Audio API
+        let audioCtx = null;
+        let isMuted = false;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        window.toggleMute = function() {
+            isMuted = !isMuted;
+            const icon = document.getElementById('mute-icon');
+            const text = document.getElementById('mute-text');
+            if (isMuted) {
+                icon.className = "fa-solid fa-volume-xmark";
+                text.innerText = "サウンド：OFF";
+            } else {
+                icon.className = "fa-solid fa-volume-high";
+                text.innerText = "サウンド：ON";
+                playSound('chip');
+            }
+        }
+
+        function playSound(type) {
+            if (isMuted) return;
+            initAudio();
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            const now = audioCtx.currentTime;
+
+            if (type === 'deal') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(320, now);
+                osc.frequency.exponentialRampToValueAtTime(950, now + 0.12);
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+                osc.start(now);
+                osc.stop(now + 0.12);
+            } else if (type === 'chip') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(1700, now);
+                osc.frequency.exponentialRampToValueAtTime(2900, now + 0.07);
+                gain.gain.setValueAtTime(0.18, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.07);
+                osc.start(now);
+                osc.stop(now + 0.07);
+            } else if (type === 'flip' || type === 'click') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(200, now);
+                osc.frequency.setValueAtTime(120, now + 0.06);
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+                osc.start(now);
+                osc.stop(now + 0.08);
+            } else if (type === 'win') {
+                playNote(523.25, 0.12);
+                setTimeout(() => playNote(659.25, 0.12), 100);
+                setTimeout(() => playNote(783.99, 0.12), 200);
+                setTimeout(() => playNote(1046.50, 0.28), 300);
+            } else if (type === 'lose') {
+                playNote(220.00, 0.22);
+                setTimeout(() => playNote(196.00, 0.22), 150);
+                setTimeout(() => playNote(164.81, 0.42), 300);
+            } else if (type === 'bj') {
+                playNote(523.25, 0.08);
+                setTimeout(() => playNote(659.25, 0.08), 80);
+                setTimeout(() => playNote(783.99, 0.08), 160);
+                setTimeout(() => playNote(1046.50, 0.08), 240);
+                setTimeout(() => playNote(1318.51, 0.45), 320);
+            }
+        }
+
+        function playNote(freq, duration) {
+            if (isMuted) return;
+            initAudio();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        // Custom Toast Notification System
+        function showToast(message) {
+            const toast = document.getElementById('custom-toast');
+            document.getElementById('toast-text').innerText = message;
+            toast.style.opacity = '1';
+            toast.style.transform = 'translate(-50%, -10px)';
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translate(-50%, 40px)';
+            }, 3000);
+        }
+
+        // ----------------- Game state configuration -----------------
+        let user = { uid: localUserId };
+        let localPlayerName = '';
+        let myRole = ''; // 'host' or 'client'
+        let currentRoomId = '';
+        let roomUnsubscribe = null;
+        
+        let localBankroll = 1000;
+        let localBet = 0;
+
+        // SVG Suit and Court Definitions
+        const suitSVGs = {
+            '♠': (color) => `<svg viewBox="0 0 100 100" class="w-full h-full fill-current ${color}"><path d="M50,15 C55,38 78,44 78,58 C78,71 67,78 50,78 C33,78 22,71 22,58 C22,44 45,38 50,15 Z" /><path d="M50,70 L58,88 L42,88 Z" /></svg>`,
+            '♥': (color) => `<svg viewBox="0 0 100 100" class="w-full h-full fill-current ${color}"><path d="M50,30 C50,15 78,12 78,36 C78,60 50,85 50,88 C50,85 22,60 22,36 C22,12 50,15 50,30 Z" /></svg>`,
+            '♦': (color) => `<svg viewBox="0 0 100 100" class="w-full h-full fill-current ${color}"><path d="M50,14 L80,50 L50,86 L20,50 Z" /></svg>`,
+            '♣': (color) => `<svg viewBox="0 0 100 100" class="w-full h-full fill-current ${color}"><circle cx="50" cy="33" r="16" /><circle cx="34" cy="54" r="16" /><circle cx="66" cy="54" r="16" /><path d="M50,45 L58,85 L42,85 Z" /><circle cx="50" cy="50" r="10" /></svg>`
+        };
+
+        function getAceDecoration(card, isRed, colorClass) {
+            const suitSvgStr = suitSVGs[card.suit](colorClass);
+            if (card.suit === '♠') {
+                return `<div class="absolute inset-0 flex items-center justify-center p-2"><div class="relative w-16 h-16"><svg viewBox="0 0 100 100" class="absolute inset-0 w-full h-full text-amber-500/60"><circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2,3" /><path d="M50,3 C30,3 15,20 15,50 C15,75 35,92 50,97 C65,92 85,75 85,50 C85,20 70,3 50,3" fill="none" stroke="currentColor" stroke-width="1" /><path d="M22,30 Q32,25 50,45 Q68,25 78,30" fill="none" stroke="currentColor" stroke-width="0.8" /><path d="M22,70 Q32,75 50,55 Q68,75 78,70" fill="none" stroke="currentColor" stroke-width="0.8" /></svg><div class="absolute inset-3.5 scale-110">${suitSvgStr}</div></div></div>`;
+            } else {
+                return `<div class="absolute inset-0 flex items-center justify-center p-3"><div class="relative w-12 h-12"><svg viewBox="0 0 100 100" class="absolute inset-0 w-full h-full text-amber-500/40"><circle cx="50" cy="50" r="44" fill="none" stroke="currentColor" stroke-width="1.2" /><circle cx="50" cy="50" r="38" fill="none" stroke="currentColor" stroke-width="0.8" stroke-dasharray="3,2" /></svg><div class="absolute inset-2">${suitSvgStr}</div></div></div>`;
+            }
+        }
+
+        function getCourtCardDecoration(card, isRed, colorClass) {
+            const suitSvgStr = suitSVGs[card.suit](colorClass);
+            let characterDefs = '';
+            
+            if (card.rank === 'J') {
+                characterDefs = `<g id="jack-half"><path d="M 12 60 L 68 60 L 64 36 C 58 32, 54 40, 50 40 C 46 40, 42 32, 36 36 Z" fill="#111827" stroke="#d4af37" stroke-width="0.8" /><path d="M 15 54 Q 28 38 40 46 Q 52 38 65 54" fill="none" stroke="#b91c1c" stroke-width="2" /><path d="M 22 52 Q 28 44 40 50 Q 52 44 58 52" fill="none" stroke="#d4af37" stroke-width="1" /><path d="M 32 24 C 32 15, 48 15, 48 24 C 48 34, 32 34, 32 24" fill="#faf0e6" stroke="#111827" stroke-width="0.8" /><path d="M 31 22 Q 27 30 33 34 M 49 22 Q 53 30 47 34" fill="none" stroke="#d4af37" stroke-width="1.5" stroke-linecap="round" /><path d="M 32 18 Q 40 10 48 18" fill="none" stroke="#111827" stroke-width="2" /><circle cx="37" cy="22" r="1" fill="#111827" /><circle cx="43" cy="22" r="1" fill="#111827" /><path d="M 38 27 Q 40 29 42 27" fill="none" stroke="#111827" stroke-width="0.8" /><path d="M 26 17 C 26 10, 54 10, 54 17 Z" fill="#111827" stroke="#d4af37" stroke-width="0.8" /><path d="M 44 11 Q 56 -2 62 4 Q 52 8 44 11" fill="#b91c1c" /><g transform="translate(18, 32) rotate(-15)"><rect x="0" y="4" width="3" height="18" rx="1" fill="#111827" stroke="#d4af37" stroke-width="0.6" /><path d="M -3 4 L 6 4 L 4 1 L -1 1 Z" fill="#d4af37" stroke="#111827" stroke-width="0.5" /><path d="M 1.5 22 L -0.5 32 L 3.5 32 Z" fill="#d1d5db" stroke="#111827" stroke-width="0.5" /><circle cx="1.5" cy="2" r="3" fill="#faf0e6" stroke="#111827" stroke-width="0.5" /></g></g>`;
+            } else if (card.rank === 'Q') {
+                characterDefs = `<g id="queen-half"><path d="M 14 60 L 66 60 Q 60 38 50 38 Q 40 38 14 60" fill="#b91c1c" stroke="#d4af37" stroke-width="0.8" /><path d="M 28 44 C 32 52, 48 52, 52 44" fill="none" stroke="#faf8f5" stroke-width="2.5" /><path d="M 30 46 C 34 50, 46 50, 50 46" fill="none" stroke="#d4af37" stroke-width="0.8" /><path d="M 33 25 C 33 16, 47 16, 47 25 C 47 34, 33 34, 33 25" fill="#faf0e6" stroke="#111827" stroke-width="0.8" /><path d="M 31 22 Q 25 32 32 38 M 49 22 Q 55 32 48 38" fill="none" stroke="#d4af37" stroke-width="2.2" stroke-linecap="round" /><circle cx="38" cy="24" r="0.9" fill="#111827" /><circle cx="42" cy="24" r="0.9" fill="#111827" /><path d="M 38 29 Q 40 31 42 29" fill="none" stroke="#b91c1c" stroke-width="0.9" /><path d="M 31 18 L 33 9 L 40 14 L 47 9 L 49 18 Z" fill="#d4af37" stroke="#111827" stroke-width="0.8" /><circle cx="40" cy="14" r="1" fill="#b91c1c" /><g transform="translate(56, 36)"><path d="M 0 0 Q -6 14 -10 20" fill="none" stroke="#d4af37" stroke-width="1" /><circle cx="0" cy="0" r="4.5" fill="#b91c1c" stroke="#d4af37" stroke-width="0.6" /><circle cx="-1" cy="-2" r="2.5" fill="#d4af37" /><path d="M -4 8 Q -10 6 -6 3 Z" fill="#111827" /><circle cx="-10" cy="18" r="2.5" fill="#faf0e6" stroke="#111827" stroke-width="0.5" /></g></g>`;
+            } else if (card.rank === 'K') {
+                characterDefs = `<g id="king-half"><path d="M 12 60 L 68 60 Q 62 34 50 34 Q 38 34 12 60" fill="#111827" stroke="#d4af37" stroke-width="1" /><path d="M 22 42 Q 35 34 50 42" fill="none" stroke="#b91c1c" stroke-width="3" /><path d="M 26 48 Q 35 55 50 48" fill="none" stroke="#d4af37" stroke-width="1.2" stroke-dasharray="2,1" /><path d="M 34 24 C 34 15, 46 15, 46 24 C 46 33, 34 33, 34 24" fill="#faf0e6" stroke="#111827" stroke-width="0.8" /><path d="M 32 23 C 30 38, 50 38, 48 23 C 44 32, 36 32, 32 23" fill="#faf8f5" stroke="#d1d5db" stroke-width="0.8" /><path d="M 33 20 Q 25 24 33 32 M 47 20 Q 55 24 47 32" fill="none" stroke="#d4af37" stroke-width="2" /><line x1="36" y1="21" x2="39" y2="21" stroke="#111827" stroke-width="1" /><line x1="41" y1="21" x2="44" y2="21" stroke="#111827" stroke-width="1" /><path d="M 37 26 Q 40 28 43 26" fill="none" stroke="#111827" stroke-width="0.8" /><path d="M 31 15 L 34 5 L 40 11 L 46 5 L 49 15 Z" fill="#d4af37" stroke="#111827" stroke-width="0.8" /><circle cx="34" cy="5" r="1" fill="#b91c1c" /><circle cx="40" cy="11" r="1" fill="#111827" /><circle cx="46" cy="5" r="1" fill="#b91c1c" /><g transform="translate(16, 12)"><rect x="2" y="0" width="3.5" height="34" rx="0.5" fill="#e5e7eb" stroke="#111827" stroke-width="0.8" /><line x1="3.75" y1="2" x2="3.75" y2="32" stroke="#9ca3af" stroke-width="0.5" /><path d="M -2 34 L 10 34 L 8 31 L 0 31 Z" fill="#d4af37" stroke="#111827" stroke-width="0.8" /><circle cx="4" cy="40" r="2" fill="#d4af37" stroke="#111827" stroke-width="0.6" /><circle cx="4" cy="36" r="3" fill="#faf0e6" stroke="#111827" stroke-width="0.5" /></g></g>`;
+            }
+
+            return `<div class="absolute inset-[3px] border border-amber-600/30 rounded bg-[#fcfaf2] overflow-hidden flex flex-col justify-between"><svg viewBox="0 0 80 120" class="w-full h-full"><defs>${characterDefs}<g id="gothic-corner"><path d="M 3 3 L 12 3 M 3 3 L 3 12 M 3 3 L 7 7" fill="none" stroke="#d4af37" stroke-width="0.8" /><circle cx="8" cy="8" r="0.8" fill="#b91c1c" /></g></defs><rect x="2" y="2" width="76" height="116" rx="2" fill="none" stroke="#d4af37" stroke-width="0.5" /><rect x="4" y="4" width="72" height="112" rx="1.5" fill="none" stroke="#d4af37" stroke-width="0.25" stroke-dasharray="1,1" /><use href="#gothic-corner" x="0" y="0" /><use href="#gothic-corner" x="0" y="0" transform="translate(80, 0) scale(-1, 1)" /><use href="#gothic-corner" x="0" y="0" transform="translate(0, 120) scale(1, -1)" /><use href="#gothic-corner" x="0" y="0" transform="translate(80, 120) scale(-1, -1)" /><g opacity="0.06" transform="translate(40, 60) scale(0.35)"><g transform="translate(-50, -50)">${suitSvgStr}</g></g><use href="#${card.rank === 'J' ? 'jack' : card.rank === 'Q' ? 'queen' : 'king'}-half" /><use href="#${card.rank === 'J' ? 'jack' : card.rank === 'Q' ? 'queen' : 'king'}-half" transform="translate(80, 120) rotate(180)" /><line x1="6" y1="60" x2="74" y2="60" stroke="#d4af37" stroke-width="0.8" stroke-dasharray="2,2" /><circle cx="40" cy="60" r="3" fill="#fcfaf2" stroke="#d4af37" stroke-width="0.8" /><g transform="translate(40, 60) scale(0.06)"><g transform="translate(-50, -50)">${suitSvgStr}</g></g></svg></div>`;
+        }
+
+        function getPipCardDecoration(card, isRed, colorClass) {
+            const pipCount = parseInt(card.rank);
+            const suitSvgStr = suitSVGs[card.suit](colorClass);
+            const pipPositions = {
+                2: [{ x: 50, y: 18, inv: false }, { x: 50, y: 82, inv: true }],
+                3: [{ x: 50, y: 18, inv: false }, { x: 50, y: 50, inv: false }, { x: 50, y: 82, inv: true }],
+                4: [{ x: 23, y: 18, inv: false }, { x: 77, y: 18, inv: false }, { x: 23, y: 82, inv: true }, { x: 77, y: 82, inv: true }],
+                5: [{ x: 23, y: 18, inv: false }, { x: 77, y: 18, inv: false }, { x: 50, y: 50, inv: false }, { x: 23, y: 82, inv: true }, { x: 77, y: 82, inv: true }],
+                6: [{ x: 23, y: 18, inv: false }, { x: 77, y: 18, inv: false }, { x: 23, y: 50, inv: false }, { x: 77, y: 50, inv: false }, { x: 23, y: 82, inv: true }, { x: 77, y: 82, inv: true }],
+                7: [{ x: 23, y: 18, inv: false }, { x: 77, y: 18, inv: false }, { x: 23, y: 50, inv: false }, { x: 77, y: 50, inv: false }, { x: 50, y: 34, inv: false }, { x: 23, y: 82, inv: true }, { x: 77, y: 82, inv: true }],
+                8: [{ x: 23, y: 18, inv: false }, { x: 77, y: 18, inv: false }, { x: 23, y: 50, inv: false }, { x: 77, y: 50, inv: false }, { x: 50, y: 34, inv: false }, { x: 50, y: 66, inv: true }, { x: 23, y: 82, inv: true }, { x: 77, y: 82, inv: true }],
+                9: [{ x: 23, y: 16, inv: false }, { x: 77, y: 16, inv: false }, { x: 23, y: 39, inv: false }, { x: 77, y: 39, inv: false }, { x: 23, y: 62, inv: true }, { x: 77, y: 62, inv: true }, { x: 23, y: 84, inv: true }, { x: 77, y: 84, inv: true }, { x: 50, y: 50, inv: false }],
+                10: [{ x: 23, y: 16, inv: false }, { x: 77, y: 16, inv: false }, { x: 23, y: 39, inv: false }, { x: 77, y: 39, inv: false }, { x: 23, y: 62, inv: true }, { x: 77, y: 62, inv: true }, { x: 23, y: 84, inv: true }, { x: 77, y: 84, inv: true }, { x: 50, y: 27, inv: false }, { x: 50, y: 73, inv: true }]
+            };
+            const coords = pipPositions[pipCount] || [];
+            const pipsHTML = coords.map(pos => `<div class="absolute w-[14px] h-[14px]" style="left: ${pos.x}%; top: ${pos.y}%; transform: translate(-50%, -50%) ${pos.inv ? 'rotate(180deg)' : ''};">${suitSvgStr}</div>`).join('');
+            return `<div class="absolute top-[18px] bottom-[18px] left-[14px] right-[14px]">${pipsHTML}</div>`;
+        }
+
+        // リアルなトランプデザインHTMLレンダラー (180度反転＆高細密SVG仕様)
+        function createCardHTML(card, index, isDealer, isHoleCard) {
+            const isRed = card.suit === '♥' || card.suit === '♦';
+            const colorClass = isRed ? 'suit-red' : 'suit-black';
+            const uniqueId = `${isDealer ? 'd' : 'p'}-${index}-${card.rank}${card.suit}`;
+            const isFlipped = !isHoleCard;
+            const flippedClass = isFlipped ? 'flipped' : '';
+
+            const indexHTML = `<div class="card-corner ${colorClass}"><span class="font-bold tracking-tight text-sm">${card.rank}</span><span class="text-[11px] mt-0.5">${card.suit}</span></div>`;
+
+            let centerDecoration = '';
+            if (card.rank === 'A') {
+                centerDecoration = getAceDecoration(card, isRed, colorClass);
+            } else if (['J', 'Q', 'K'].includes(card.rank)) {
+                centerDecoration = getCourtCardDecoration(card, isRed, colorClass);
+            } else {
+                centerDecoration = getPipCardDecoration(card, isRed, colorClass);
+            }
+
+            return `
+                <div id="${uniqueId}" class="card-container ${flippedClass} deal-animate" style="animation-delay: ${index * 150}ms">
+                    <div class="card-inner">
+                        <!-- トランプ裏面 -->
+                        <div class="card-back"></div>
+                        <!-- トランプ表面 -->
+                        <div class="card-front text-left select-none relative">
+                            <div class="top-left">${indexHTML}</div>
+                            ${centerDecoration}
+                            <div class="bottom-right">${indexHTML}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Initialize a clean 52-card shoe
+        function createDeck() {
+            const suits = ['♠', '♥', '♦', '♣'];
+            const ranks = [
+                { name: 'A', val: 11 }, { name: '2', val: 2 }, { name: '3', val: 3 },
+                { name: '4', val: 4 }, { name: '5', val: 5 }, { name: '6', val: 6 },
+                { name: '7', val: 7 }, { name: '8', val: 8 }, { name: '9', val: 9 },
+                { name: '10', val: 10 }, { name: 'J', val: 10 }, { name: 'Q', val: 10 },
+                { name: 'K', val: 10 }
+            ];
+            let deck = [];
+            for (let d = 0; d < 6; d++) { // 6 Deck
+                for (let suit of suits) {
+                    for (let rank of ranks) {
+                        deck.push({ suit: suit, rank: rank.name, value: rank.val });
+                    }
+                }
+            }
+            for (let i = deck.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [deck[i], deck[j]] = [deck[j], deck[i]];
+            }
+            return deck;
+        }
+
+        // Sync local auth flow (Auth first then trigger everything else)
+        const initAuth = async () => {
+            if (!useFirebase) return;
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (err) {
+                console.error("Auth failed:", err);
+                showToast("認証に失敗しました。ローカルモードで動作します。");
+                useFirebase = false;
+            }
+        };
+
+        if (useFirebase) {
+            onAuthStateChanged(auth, (u) => {
+                if (u) { user = u; }
+            });
+        }
+
+        // Setup triggers on init
+        window.addEventListener('DOMContentLoaded', () => {
+            initAuth();
+            checkOriginWarning();
+            
+            // Lobby controls listeners
+            document.getElementById('btn-host-room').addEventListener('click', hostRoom);
+            document.getElementById('btn-join-room').addEventListener('click', joinRoom);
+            document.getElementById('btn-leave-room').addEventListener('click', leaveRoom);
+            document.getElementById('btn-confirm-bet').addEventListener('click', confirmBet);
+            document.getElementById('btn-hit').addEventListener('click', () => handlePlayerAction('hit'));
+            document.getElementById('btn-stand').addEventListener('click', () => handlePlayerAction('stand'));
+            document.getElementById('btn-double').addEventListener('click', () => handlePlayerAction('double'));
+            document.getElementById('btn-next-round').addEventListener('click', triggerNextRoundReady);
+        });
+
+        // Generate 4 digit Room ID
+        function generateRoomId() {
+            return Math.floor(1000 + Math.random() * 9000).toString();
+        }
+
+        // ----------------- Unified DB Wrapper -----------------
+        async function dbWriteRoom(roomId, state) {
+            if (useFirebase) {
+                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomId);
+                await setDoc(roomRef, state);
+            } else {
+                localRoomState = state;
+                // ローカルオリジンを保存 (警告チェック用)
+                const currentOrigin = window.location.origin || 'file';
+                localStorage.setItem('bj_last_host_origin', currentOrigin);
+                localStorage.setItem('bj_local_room_' + roomId, JSON.stringify(state));
+                
+                localChannel.postMessage({ type: 'SYNC_STATE', roomId, state });
+            }
+        }
+
+        async function dbUpdateRoom(roomId, updates) {
+            if (useFirebase) {
+                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomId);
+                await updateDoc(roomRef, updates);
+            } else {
+                const saved = localStorage.getItem('bj_local_room_' + roomId);
+                let current = saved ? JSON.parse(saved) : (localRoomState || {});
+                localRoomState = { ...current, ...updates };
+                localStorage.setItem('bj_local_room_' + roomId, JSON.stringify(localRoomState));
+                localChannel.postMessage({ type: 'SYNC_STATE', roomId, state: localRoomState });
+                
+                if (activeRoomListener) activeRoomListener(localRoomState);
+            }
+        }
+
+        async function dbGetRoom(roomId) {
+            if (useFirebase) {
+                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomId);
+                const snap = await getDoc(roomRef);
+                return snap.exists() ? snap.data() : null;
+            } else {
+                const saved = localStorage.getItem('bj_local_room_' + roomId);
+                if (saved) {
+                    localRoomState = JSON.parse(saved);
+                    return localRoomState;
+                }
+                return localRoomState && localRoomState.roomId === roomId ? localRoomState : null;
+            }
+        }
+
+        // ----------------- Room Host Logic -----------------
+        async function hostRoom() {
+            playSound('chip');
+            const nameInput = document.getElementById('player-name').value.trim();
+            localPlayerName = nameInput || "ホスト";
+            
+            const roomId = generateRoomId();
+            currentRoomId = roomId;
+            myRole = 'host';
+
+            const initialRoomState = {
+                status: 'waiting', // waiting, betting, playing, dealer_turn, round_end
+                roomId: roomId,
+                hostUid: user.uid,
+                hostName: localPlayerName,
+                hostStatus: 'idle', // idle, betting, ready, playing, stood, bust
+                hostBankroll: localBankroll,
+                hostBet: 0,
+                hostHand: [],
+                
+                clientUid: '',
+                clientName: '',
+                clientStatus: 'idle',
+                clientBankroll: 1000,
+                clientBet: 0,
+                clientHand: [],
+                
+                dealerHand: [],
+                deck: createDeck(),
+                turn: 'host', // whose active turn it is (host or client)
+                message: '対戦相手の入室を待っています...',
+                updatedAt: Date.now()
+            };
+
+            try {
+                await dbWriteRoom(roomId, initialRoomState);
+                listenToRoom(roomId);
+                
+                document.getElementById('lobby-screen').classList.add('hidden');
+                document.getElementById('game-screen').classList.remove('hidden');
+                document.getElementById('display-room-id').innerText = roomId;
+                document.getElementById('player-role-badge').innerText = 'HOST (あなた)';
+                document.getElementById('player-role-badge').className = "bg-amber-950 text-amber-300 border border-amber-500/40 px-3 py-1 rounded-lg text-xs font-bold uppercase tracking-wider";
+            } catch (err) {
+                console.error("Failed to host room:", err);
+                showToast("部屋の作成に失敗しました。");
+            }
+        }
+
+        // ----------------- Client Join Logic -----------------
+        async function joinRoom() {
+            playSound('chip');
+            const roomId = document.getElementById('join-room-id').value.trim();
+            const nameInput = document.getElementById('player-name').value.trim();
+            localPlayerName = nameInput || "ゲスト";
+
+            if (roomId.length !== 4 || isNaN(roomId)) {
+                showToast("4桁の部屋番号を入力してください。");
+                return;
+            }
+
+            try {
+                let data = null;
+                if (useFirebase) {
+                    data = await dbGetRoom(roomId);
+                } else {
+                    // 同一オリジンで作成された部屋をローカルストレージとBroadcastChannelを介して検出を試みる
+                    data = await dbGetRoom(roomId);
+                    if (!data) {
+                        localChannel.postMessage({ type: 'REQUEST_ROOM', roomId });
+                        await new Promise(resolve => setTimeout(resolve, 300));
+                        data = await dbGetRoom(roomId);
+                    }
+                }
+
+                if (!data) {
+                    showToast("お探しの部屋番号は見つかりません。");
+                    return;
+                }
+
+                if (data.clientUid && data.clientUid !== user.uid) {
+                    showToast("この部屋は既に満員です。");
+                    return;
+                }
+
+                myRole = 'client';
+                currentRoomId = roomId;
+
+                await dbUpdateRoom(roomId, {
+                    clientUid: user.uid,
+                    clientName: localPlayerName,
+                    clientBankroll: localBankroll,
+                    status: 'betting', // Automatically transition to betting phase
+                    message: 'ベット額を決定して、確定してください。',
+                    updatedAt: Date.now()
+                });
+
+                listenToRoom(roomId);
+
+                document.getElementById('lobby-screen').classList.add('hidden');
+                document.getElementById('game-screen').classList.remove('hidden');
+                document.getElementById('display-room-id').innerText = roomId;
+                document.getElementById('player-role-badge').innerText = 'GUEST (あなた)';
+                document.getElementById('player-role-badge').className = "bg-blue-950 text-blue-300 border border-blue-500/40 px-3 py-1 rounded-lg text-xs font-bold uppercase tracking-wider";
+
+            } catch (err) {
+                console.error("Failed to join room:", err);
+                showToast("入室エラーが発生しました。");
+            }
+        }
+
+        // ----------------- Room Real-Time Listener -----------------
+        function listenToRoom(roomId) {
+            activeRoomListener = (data) => {
+                if (!data) return;
+                updateUIState(data);
+                if (myRole === 'host') {
+                    evaluateGameLogic(data);
+                }
+            };
+
+            if (useFirebase) {
+                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomId);
+                roomUnsubscribe = onSnapshot(roomRef, (snapshot) => {
+                    if (!snapshot.exists()) {
+                        showToast("部屋が削除されました。");
+                        leaveRoom();
+                        return;
+                    }
+                    activeRoomListener(snapshot.data());
+                }, (error) => {
+                    console.error("Room sync error:", error);
+                    showToast("通信エラーが発生しました。");
+                });
+            } else {
+                localChannel.onmessage = (event) => {
+                    const msg = event.data;
+                    if (msg.roomId !== roomId) return;
+
+                    if (msg.type === 'SYNC_STATE') {
+                        if (msg.state) {
+                            localRoomState = msg.state;
+                            localStorage.setItem('bj_local_room_' + roomId, JSON.stringify(msg.state));
+                            activeRoomListener(msg.state);
+                        } else {
+                            showToast("ホストが切断しました。");
+                            leaveRoom();
+                        }
+                    } else if (msg.type === 'REQUEST_ROOM' && myRole === 'host') {
+                        localChannel.postMessage({ type: 'SYNC_STATE', roomId, state: localRoomState });
+                    }
+                };
+                
+                // ブロードキャストチャネルへ応答要求
+                localChannel.postMessage({ type: 'REQUEST_ROOM', roomId });
+                if (localRoomState) activeRoomListener(localRoomState);
+            }
+        }
+
+        // ----------------- Core Game Logic Evaluator (Host-only) -----------------
+        async function evaluateGameLogic(data) {
+            // State: Both ready betting -> Start playing
+            if (data.status === 'betting') {
+                if (data.hostStatus === 'ready' && data.clientStatus === 'ready') {
+                    let deck = [...data.deck];
+                    if (deck.length < 20) { deck = createDeck(); }
+                    
+                    const hostHand = [deck.pop(), deck.pop()];
+                    const clientHand = [deck.pop(), deck.pop()];
+                    const dealerHand = [deck.pop(), deck.pop()];
+
+                    await dbUpdateRoom(data.roomId, {
+                        status: 'playing',
+                        deck: deck,
+                        hostHand: hostHand,
+                        clientHand: clientHand,
+                        dealerHand: dealerHand,
+                        hostStatus: 'playing',
+                        clientStatus: 'playing',
+                        turn: 'host', // Host acts first
+                        message: `${data.hostName}のアクションを選択してください。`,
+                        updatedAt: Date.now()
+                    });
+                }
+            }
+
+            // State: Playing -> Checking turns
+            if (data.status === 'playing') {
+                if (data.turn === 'host') {
+                    const hostScore = calculateHandScore(data.hostHand);
+                    if (hostScore >= 21 || data.hostStatus === 'stood' || data.hostStatus === 'bust') {
+                        if (data.clientStatus === 'playing') {
+                            await dbUpdateRoom(data.roomId, {
+                                turn: 'client',
+                                message: `${data.clientName}のアクションを選択してください。`,
+                                updatedAt: Date.now()
+                            });
+                        } else {
+                            await dbUpdateRoom(data.roomId, {
+                                status: 'dealer_turn',
+                                message: 'ディーラー（AI）がカードを引いています...',
+                                updatedAt: Date.now()
+                            });
+                        }
+                    }
+                } else if (data.turn === 'client') {
+                    const clientScore = calculateHandScore(data.clientHand);
+                    if (clientScore >= 21 || data.clientStatus === 'stood' || data.clientStatus === 'bust') {
+                        await dbUpdateRoom(data.roomId, {
+                            status: 'dealer_turn',
+                            message: 'ディーラー（AI）がカードを引いています...',
+                            updatedAt: Date.now()
+                        });
+                    }
+                }
+            }
+
+            // State: Dealer AI turn (Host-driven)
+            if (data.status === 'dealer_turn') {
+                let deck = [...data.deck];
+                let dealerHand = [...data.dealerHand];
+                let dealerScore = calculateHandScore(dealerHand);
+
+                const hostBust = calculateHandScore(data.hostHand) > 21;
+                const clientBust = calculateHandScore(data.clientHand) > 21;
+
+                // 両者バーストしてなければディーラーは17以上まで引く
+                if (!hostBust || !clientBust) {
+                    while (dealerScore < 17 && deck.length > 0) {
+                        dealerHand.push(deck.pop());
+                        dealerScore = calculateHandScore(dealerHand);
+                    }
+                }
+
+                // 精算
+                let hostBank = data.hostBankroll;
+                let clientBank = data.clientBankroll;
+                const hostScore = calculateHandScore(data.hostHand);
+                const clientScore = calculateHandScore(data.clientHand);
+
+                // Host Settlement
+                if (hostScore <= 21) {
+                    if (dealerScore > 21 || hostScore > dealerScore) {
+                        if (hostScore === 21 && data.hostHand.length === 2) {
+                            hostBank += Math.floor(data.hostBet * 2.5);
+                        } else {
+                            hostBank += data.hostBet * 2;
+                        }
+                    } else if (hostScore === dealerScore) {
+                        hostBank += data.hostBet;
+                    }
+                }
+                
+                // Client Settlement
+                if (clientScore <= 21 && data.clientUid) {
+                    if (dealerScore > 21 || clientScore > dealerScore) {
+                        if (clientScore === 21 && data.clientHand.length === 2) {
+                            clientBank += Math.floor(data.clientBet * 2.5);
+                        } else {
+                            clientBank += data.clientBet * 2;
+                        }
+                    } else if (clientScore === dealerScore) {
+                        clientBank += data.clientBet;
+                    }
+                }
+
+                await dbUpdateRoom(data.roomId, {
+                    status: 'round_end',
+                    dealerHand: dealerHand,
+                    deck: deck,
+                    hostBankroll: hostBank,
+                    clientBankroll: clientBank,
+                    hostStatus: 'idle',
+                    clientStatus: 'idle',
+                    message: 'ラウンドが終了しました。結果を確認してください。',
+                    updatedAt: Date.now()
+                });
+            }
+        }
+
+        // Calculate card hand values (accounting for Aces)
+        function calculateHandScore(hand) {
+            if (!hand || hand.length === 0) return 0;
+            let score = 0;
+            let aces = 0;
+            for (let card of hand) {
+                if (card.rank === 'A') { aces++; }
+                score += card.value;
+            }
+            while (score > 21 && aces > 0) {
+                score -= 10;
+                aces--;
+            }
+            return score;
+        }
+
+        // ----------------- UI Rendering System -----------------
+        function updateUIState(data) {
+            document.getElementById('display-room-id').innerText = data.roomId;
+            
+            if (myRole === 'host') {
+                localBankroll = data.hostBankroll;
+            } else if (myRole === 'client') {
+                localBankroll = data.clientBankroll;
+            }
+
+            // Host side UI sync
+            document.getElementById('p1-name').innerText = data.hostName;
+            document.getElementById('p1-bankroll').innerText = `$${data.hostBankroll.toLocaleString()}`;
+            document.getElementById('p1-bet').innerText = `$${data.hostBet.toLocaleString()}`;
+            document.getElementById('p1-status').innerText = getStatusLabel(data.hostStatus);
+            document.getElementById('p1-score').innerText = calculateHandScore(data.hostHand);
+            renderHandHTML('p1-cards', data.hostHand, false);
+
+            const hostActive = data.status === 'playing' && data.turn === 'host';
+            document.getElementById('p1-panel').style.boxShadow = hostActive ? '0 0 15px #f59e0b' : 'none';
+            document.getElementById('p1-panel').style.borderColor = hostActive ? '#f59e0b' : 'rgba(255,255,255,0.05)';
+
+            // Guest side UI sync
+            if (data.clientUid) {
+                document.getElementById('p2-panel').classList.remove('opacity-60');
+                document.getElementById('p2-name').innerText = data.clientName;
+                document.getElementById('p2-bankroll').innerText = `$${data.clientBankroll.toLocaleString()}`;
+                document.getElementById('p2-bet').innerText = `$${data.clientBet.toLocaleString()}`;
+                document.getElementById('p2-status').innerText = getStatusLabel(data.clientStatus);
+                document.getElementById('p2-score').innerText = calculateHandScore(data.clientHand);
+                renderHandHTML('p2-cards', data.clientHand, false);
+                
+                const clientActive = data.status === 'playing' && data.turn === 'client';
+                document.getElementById('p2-panel').style.boxShadow = clientActive ? '0 0 15px #3b82f6' : 'none';
+                document.getElementById('p2-panel').style.borderColor = clientActive ? '#3b82f6' : 'rgba(255,255,255,0.05)';
+                
+                document.getElementById('connection-status-msg').innerHTML = `
+                    <span class="flex h-2 w-2 relative">
+                      <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                      <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                    </span>
+                    ゲーム進行中`;
+            } else {
+                document.getElementById('p2-panel').classList.add('opacity-60');
+                document.getElementById('p2-name').innerText = '対戦相手を待っています...';
+                document.getElementById('p2-cards').innerHTML = '';
+                document.getElementById('p2-score').innerText = '0';
+            }
+
+            // Dealer Card Rendering
+            const hideOneCard = data.status === 'playing' || data.status === 'betting';
+            renderHandHTML('dealer-hand', data.dealerHand, hideOneCard, true);
+
+            if (hideOneCard) {
+                document.getElementById('dealer-status').innerText = data.dealerHand[0] ? data.dealerHand[0].value : '?';
+            } else {
+                document.getElementById('dealer-status').innerText = calculateHandScore(data.dealerHand);
+            }
+
+            // Role identification
+            if (myRole === 'host') {
+                document.getElementById('p1-badge').classList.remove('hidden');
+                document.getElementById('p2-badge').classList.add('hidden');
+            } else {
+                document.getElementById('p1-badge').classList.add('hidden');
+                document.getElementById('p2-badge').classList.remove('hidden');
+            }
+
+            document.getElementById('message').innerText = data.message;
+
+            // Phase controls toggler
+            hideAllPhaseControls();
+
+            if (data.status === 'betting') {
+                document.getElementById('betting-controls').classList.remove('hidden');
+                const localStatus = myRole === 'host' ? data.hostStatus : data.clientStatus;
+                if (localStatus === 'ready') {
+                    document.getElementById('btn-confirm-bet').disabled = true;
+                    document.getElementById('btn-confirm-bet').innerText = '準備完了';
+                    document.getElementById('message').innerText = '相手がベット額を確定するのを待っています...';
+                } else {
+                    document.getElementById('btn-confirm-bet').disabled = false;
+                    document.getElementById('btn-confirm-bet').innerText = 'ベット確定';
+                }
+            } else if (data.status === 'playing') {
+                document.getElementById('playing-controls').classList.remove('hidden');
+                
+                const isMyTurn = (myRole === 'host' && data.turn === 'host') || (myRole === 'client' && data.turn === 'client');
+                document.getElementById('btn-hit').disabled = !isMyTurn;
+                document.getElementById('btn-stand').disabled = !isMyTurn;
+                document.getElementById('btn-double').disabled = !isMyTurn;
+            } else if (data.status === 'round_end') {
+                document.getElementById('end-controls').classList.remove('hidden');
+                showResultsSummary(data);
+            }
+        }
+
+        function hideAllPhaseControls() {
+            document.getElementById('betting-controls').classList.add('hidden');
+            document.getElementById('playing-controls').classList.add('hidden');
+            document.getElementById('end-controls').classList.add('hidden');
+        }
+
+        function getStatusLabel(status) {
+            switch(status) {
+                case 'idle': return '待機中';
+                case 'betting': return 'ベット中';
+                case 'ready': return 'ベット確定';
+                case 'playing': return 'プレイ中';
+                case 'stood': return 'スタンド';
+                case 'bust': return 'バースト';
+                default: return '待機中';
+            }
+        }
+
+        function renderHandHTML(containerId, hand, hideOneCard, isDealer = false) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            container.innerHTML = '';
+            if (!hand) return;
+
+            hand.forEach((card, idx) => {
+                const isHole = (isDealer && idx === 1 && hideOneCard);
+                container.insertAdjacentHTML('beforeend', createCardHTML(card, idx, isDealer, isHole));
+            });
+        }
+
+        // Show Round end results beautifully
+        function showResultsSummary(data) {
+            const dealerScore = calculateHandScore(data.dealerHand);
+            const myScore = myRole === 'host' ? calculateHandScore(data.hostHand) : calculateHandScore(data.clientHand);
+            
+            let resultMsg = "";
+            let outcome = 'lose';
+
+            if (myScore > 21) {
+                resultMsg = "バースト！あなたの負けです。";
+                playSound('lose');
+            } else if (dealerScore > 21) {
+                resultMsg = "ディーラーがバースト！あなたの勝ちです！";
+                outcome = (myScore === 21 && (myRole === 'host' ? data.hostHand.length === 2 : data.clientHand.length === 2)) ? 'bj' : 'win';
+            } else if (myScore > dealerScore) {
+                resultMsg = "あなたの勝ちです！";
+                outcome = (myScore === 21 && (myRole === 'host' ? data.hostHand.length === 2 : data.clientHand.length === 2)) ? 'bj' : 'win';
+            } else if (myScore < dealerScore) {
+                resultMsg = "ディーラーの勝ちです。";
+                playSound('lose');
+            } else {
+                resultMsg = "プッシュ（引き分け）です。";
+                outcome = 'draw';
+            }
+
+            document.getElementById('round-outcome-msg').innerText = resultMsg;
+            
+            if (outcome === 'win') {
+                playSound('win');
+                confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+            } else if (outcome === 'bj') {
+                playSound('bj');
+                confetti({ particleCount: 150, spread: 100, origin: { y: 0.6 } });
+            } else if (outcome === 'draw') {
+                playSound('flip');
+            }
+        }
+
+        // ----------------- Game Control Trigger Events -----------------
+        window.addBet = function(amount) {
+            playSound('chip');
+            if (localBet + amount <= localBankroll) {
+                localBet += amount;
+                document.getElementById('current-bet-display').innerText = `$${localBet}`;
+            } else {
+                showToast("所持チップが不足しています！");
+            }
+        }
+
+        window.clearBet = function() {
+            playSound('flip');
+            localBet = 0;
+            document.getElementById('current-bet-display').innerText = `$${localBet}`;
+        }
+
+        async function confirmBet() {
+            if (localBet <= 0) {
+                showToast("チップをベットしてください。");
+                return;
+            }
+            playSound('chip');
+
+            if (myRole === 'host') {
+                await dbUpdateRoom(currentRoomId, {
+                    hostBet: localBet,
+                    hostBankroll: localBankroll - localBet,
+                    hostStatus: 'ready',
+                    updatedAt: Date.now()
+                });
+            } else {
+                await dbUpdateRoom(currentRoomId, {
+                    clientBet: localBet,
+                    clientBankroll: localBankroll - localBet,
+                    clientStatus: 'ready',
+                    updatedAt: Date.now()
+                });
+            }
+        }
+
+        // Player Hit, Stand, Double down actions
+        async function handlePlayerAction(action) {
+            playSound('click');
+            const data = await dbGetRoom(currentRoomId);
+            if (!data) return;
+            
+            let deck = [...data.deck];
+            let hand = myRole === 'host' ? [...data.hostHand] : [...data.clientHand];
+            
+            if (action === 'hit') {
+                playSound('deal');
+                hand.push(deck.pop());
+                const score = calculateHandScore(hand);
+                
+                const updates = {
+                    deck: deck,
+                    updatedAt: Date.now()
+                };
+
+                if (myRole === 'host') {
+                    updates.hostHand = hand;
+                    if (score > 21) {
+                        updates.hostStatus = 'bust';
+                        updates.message = `${data.hostName}がバーストしました。`;
+                    }
+                } else {
+                    updates.clientHand = hand;
+                    if (score > 21) {
+                        updates.clientStatus = 'bust';
+                        updates.message = `${data.clientName}がバーストしました。`;
+                    }
+                }
+                await dbUpdateRoom(currentRoomId, updates);
+
+            } else if (action === 'stand') {
+                const updates = {
+                    updatedAt: Date.now()
+                };
+                if (myRole === 'host') {
+                    updates.hostStatus = 'stood';
+                    updates.message = `${data.hostName}がスタンドしました。`;
+                } else {
+                    updates.clientStatus = 'stood';
+                    updates.message = `${data.clientName}がスタンドしました。`;
+                }
+                await dbUpdateRoom(currentRoomId, updates);
+
+            } else if (action === 'double') {
+                const currentBet = myRole === 'host' ? data.hostBet : data.clientBet;
+                const currentBank = myRole === 'host' ? data.hostBankroll : data.clientBankroll;
+
+                if (currentBank < currentBet) {
+                    showToast("ダブルダウンに必要なチップが足りません！");
+                    return;
+                }
+
+                playSound('deal');
+                hand.push(deck.pop());
+                const score = calculateHandScore(hand);
+
+                const updates = {
+                    deck: deck,
+                    updatedAt: Date.now()
+                };
+
+                if (myRole === 'host') {
+                    updates.hostHand = hand;
+                    updates.hostBet = currentBet * 2;
+                    updates.hostBankroll = currentBank - currentBet;
+                    updates.hostStatus = score > 21 ? 'bust' : 'stood';
+                    updates.message = `${data.hostName}がダブルダウンを宣言。`;
+                } else {
+                    updates.clientHand = hand;
+                    updates.clientBet = currentBet * 2;
+                    updates.clientBankroll = currentBank - currentBet;
+                    updates.clientStatus = score > 21 ? 'bust' : 'stood';
+                    updates.message = `${data.clientName}がダブルダウンを宣言。`;
+                }
+                await dbUpdateRoom(currentRoomId, updates);
+            }
+        }
+
+        // Start next round
+        async function triggerNextRoundReady() {
+            playSound('click');
+            const data = await dbGetRoom(currentRoomId);
+            if (!data) return;
+
+            let nextHostBank = data.hostBankroll;
+            let nextClientBank = data.clientBankroll;
+            if (nextHostBank <= 0) nextHostBank = 1000;
+            if (nextClientBank <= 0) nextClientBank = 1000;
+
+            localBet = 0;
+            document.getElementById('current-bet-display').innerText = '$0';
+
+            await dbUpdateRoom(currentRoomId, {
+                status: 'betting',
+                hostStatus: 'idle',
+                clientStatus: data.clientUid ? 'idle' : 'waiting',
+                hostBet: 0,
+                clientBet: 0,
+                hostHand: [],
+                clientHand: [],
+                dealerHand: [],
+                hostBankroll: nextHostBank,
+                clientBankroll: nextClientBank,
+                deck: createDeck(),
+                message: 'チップをベットしてください。',
+                updatedAt: Date.now()
+            });
+        }
+
+        // Leave current Room
+        async function leaveRoom() {
+            playSound('flip');
+            if (roomUnsubscribe) {
+                roomUnsubscribe();
+                roomUnsubscribe = null;
+            }
+
+            if (currentRoomId) {
+                try {
+                    const data = await dbGetRoom(currentRoomId);
+                    if (data) {
+                        if (myRole === 'host') {
+                            if (useFirebase) {
+                                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', currentRoomId);
+                                await deleteDoc(roomRef);
+                            } else {
+                                localRoomState = null;
+                                localStorage.removeItem('bj_local_room_' + currentRoomId);
+                                localChannel.postMessage({ type: 'SYNC_STATE', roomId: currentRoomId, state: null });
+                            }
+                        } else {
+                            await dbUpdateRoom(currentRoomId, {
+                                clientUid: '',
+                                clientName: '',
+                                clientStatus: 'idle',
+                                clientBet: 0,
+                                status: 'waiting',
+                                message: '対戦相手の入室を待っています...',
+                                updatedAt: Date.now()
+                            });
+                        }
+                    }
+                } catch (e) {
+                    console.error(e);
+                }
+            }
+
+            currentRoomId = '';
+            myRole = '';
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('lobby-screen').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
